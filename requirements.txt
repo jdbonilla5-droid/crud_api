@@ -1,0 +1,8 @@
+fastapi
+uvicorn
+sqlalchemy
+pyodbc
+python-jose
+passlib[bcrypt]
+pandas
+openpyxl
