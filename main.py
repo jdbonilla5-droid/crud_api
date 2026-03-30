@@ -13,19 +13,19 @@ from passlib.context import CryptContext
 
 import pandas as pd
 
-# ================= FASTAPI =================
+
 app = FastAPI()
 
-# ================= JWT =================
+
 SECRET_KEY = "mi_clave_secreta"
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 30
 security = HTTPBearer()
 
-# ================= BCRYPT =================
+
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
-# ================= CONEXIÓN SQL SERVER =================
+
 connection_string = (
     "DRIVER={ODBC Driver 17 for SQL Server};"
     "SERVER=host.docker.internal,1433;"
@@ -40,7 +40,7 @@ engine = create_engine(DATABASE_URL)
 SessionLocal = sessionmaker(bind=engine)
 Base = declarative_base()
 
-# ================= MODELO =================
+
 class UsuarioDB(Base):
     __tablename__ = "usuarios"
     id = Column(Integer, primary_key=True, index=True)
@@ -51,7 +51,7 @@ class UsuarioDB(Base):
 
 Base.metadata.create_all(engine)
 
-# ================= SCHEMAS =================
+
 class UsuarioCreate(BaseModel):
     nombre: str
     edad: int
@@ -68,7 +68,7 @@ class LoginData(BaseModel):
     email: str
     password: str
 
-# ================= DB =================
+
 def get_db():
     db = SessionLocal()
     try:
@@ -76,7 +76,7 @@ def get_db():
     finally:
         db.close()
 
-# ================= EXCEL =================
+
 def generar_excel(db):
     usuarios = db.query(UsuarioDB).all()
     data = [{"id": u.id, "nombre": u.nombre, "edad": u.edad, "email": u.email} for u in usuarios]
@@ -92,7 +92,7 @@ def generar_excel(db):
             detail="No se puede generar el Excel. Cierra 'usuarios.xlsx' si está abierto."
         )
 
-# ================= TOKEN =================
+
 def crear_token(data: dict):
     to_encode = data.copy()
     expire = datetime.utcnow() + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
@@ -106,7 +106,8 @@ def verificar_token(credentials: HTTPAuthorizationCredentials = Depends(security
     except JWTError:
         raise HTTPException(status_code=401, detail="Token inválido")
 
-# ================= LOGIN =================
+
+
 @app.post("/login")
 def login(data: LoginData, db: Session = Depends(get_db)):
     user = db.query(UsuarioDB).filter(UsuarioDB.email == data.email).first()
@@ -117,7 +118,7 @@ def login(data: LoginData, db: Session = Depends(get_db)):
     token = crear_token({"sub": user.email})
     return {"access_token": token}
 
-# ================= CRUD =================
+
 @app.post("/usuarios")
 def crear_usuario(
     usuario: UsuarioCreate,
@@ -194,14 +195,4 @@ def eliminar_usuario(
     generar_excel(db)
     return {"mensaje": "Usuario eliminado"}
 
-# ================= PROMEDIO =================
-@app.get("/promedio-edad")
-def promedio_edad(
-    db: Session = Depends(get_db),
-    user=Depends(verificar_token)
-):
-    usuarios = db.query(UsuarioDB).all()
-    if not usuarios:
-        return {"promedio_edad": 0}
-    promedio = sum(u.edad for u in usuarios) / len(usuarios)
-    return {"promedio_edad": round(promedio, 2)}
+
